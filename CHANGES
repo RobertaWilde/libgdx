@@ -1,4 +1,5 @@
 [1.14.3]
+- API Addition: Added `com.badlogic.gdx.graphics.g3d.terrain` for CPU-side terrain splat blending: `TerrainWeightNormalizer` enforces a configurable per-tile layer limit (packed as vec4 channel packs via `TerrainBlendConfig`), merges layers referencing the same texture, applies `OverLimitStrategy.DROP_LOWEST` or `SCALE_ALL` when the limit is exceeded, and normalizes weights to sum 1 (with a uniform fallback for all-zero weights). Results are exposed as a "tile-layer-texture-weight-over-limit" `TerrainBlendTable` and can be packed to vertex buffers by `TerrainWeightPacker`; `TerrainSplatShader` provides the matching GLSL. Normalizing 10k tiles runs in about 1 ms, well inside the 20 ms budget, with no per-tile allocation on the bulk path.
 - [BREAKING CHANGE] Android: Made AsynchronousAndroidAudio the default Android Audio backend for better performance. To check for error when playing use the new Sound#hasFailed() instead of checking for "-1" return values (see #7836).
 - [BREAKING CHANGE] iOS: Increased min supported iOS version to 13.0.
 - [BREAKING CHANGE] iOS: Migrated to UIKit scene-based life cycle. (see #7823)

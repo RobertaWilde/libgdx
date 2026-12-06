@@ -205,6 +205,17 @@
 		<include name="graphics/g3d/shaders/DepthShader.java"/>
 		<include name="graphics/g3d/shaders/GLES10Shader.java"/>
 
+	<!-- graphics/g3d/terrain -->
+		<include name="graphics/g3d/terrain/OverLimitStrategy.java"/>
+		<include name="graphics/g3d/terrain/TerrainBlendConfig.java"/>
+		<include name="graphics/g3d/terrain/TerrainBlendEntry.java"/>
+		<include name="graphics/g3d/terrain/TerrainBlendTable.java"/>
+		<include name="graphics/g3d/terrain/TerrainSplatShader.java"/>
+		<include name="graphics/g3d/terrain/TerrainTextureLayer.java"/>
+		<include name="graphics/g3d/terrain/TerrainTile.java"/>
+		<include name="graphics/g3d/terrain/TerrainWeightNormalizer.java"/>
+		<include name="graphics/g3d/terrain/TerrainWeightPacker.java"/>
+
 	<!-- graphics/g3d/utils -->
 		<include name="graphics/g3d/utils/AnimationController.java"/>
 		<include name="graphics/g3d/utils/BaseAnimationController.java"/>
