@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid72100",
+  "B": "/home/dev/feedback/uid72100",
+  "sha": "f720cf6c9e4f1de4bb1fc8d048a5e9a0b6180ac0",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "libgdx",
+    "repo": "libgdx",
+    "sha": "f720cf6c9e4f1de4bb1fc8d048a5e9a0b6180ac0"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "libgdx",
+    "cloneUrl": "https://github.com/RobertaWilde/libgdx.git"
+  },
+  "at": "2026-12-06T17:41:52.467Z"
+}
