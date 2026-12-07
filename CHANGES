@@ -1,4 +1,5 @@
 [1.14.3]
+- API Addition: g2d frame-accurate animation event callbacks. AnimationEvent/AnimationEventTracker/AnimationEventManager sample event points per frame, settle the "animation -> event point -> frame number -> triggered" table after every frame advance, compensate cross-frame and missed events (catch-up replay), support pausing and arbitrary time scaling, and expose per-event sampling deviation statistics via AnimationEventStats.
 - [BREAKING CHANGE] Android: Made AsynchronousAndroidAudio the default Android Audio backend for better performance. To check for error when playing use the new Sound#hasFailed() instead of checking for "-1" return values (see #7836).
 - [BREAKING CHANGE] iOS: Increased min supported iOS version to 13.0.
 - [BREAKING CHANGE] iOS: Migrated to UIKit scene-based life cycle. (see #7823)
