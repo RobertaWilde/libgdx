@@ -205,6 +205,17 @@
 		<include name="graphics/g3d/shaders/DepthShader.java"/>
 		<include name="graphics/g3d/shaders/GLES10Shader.java"/>
 
+	<!-- graphics/g3d/socket -->
+		<include name="graphics/g3d/socket/BoneSocket.java"/>
+		<include name="graphics/g3d/socket/BoneSocketTable.java"/>
+		<include name="graphics/g3d/socket/SocketAlignmentDetector.java"/>
+		<include name="graphics/g3d/socket/SocketAlignmentReport.java"/>
+		<include name="graphics/g3d/socket/SocketAttachment.java"/>
+		<include name="graphics/g3d/socket/SocketIssue.java"/>
+		<include name="graphics/g3d/socket/SocketIssueKind.java"/>
+		<include name="graphics/g3d/socket/SocketIssueSeverity.java"/>
+		<include name="graphics/g3d/socket/SocketScaleMode.java"/>
+
 	<!-- graphics/g3d/utils -->
 		<include name="graphics/g3d/utils/AnimationController.java"/>
 		<include name="graphics/g3d/utils/BaseAnimationController.java"/>
