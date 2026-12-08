@@ -35,6 +35,7 @@ import com.badlogic.gdx.physics.box2d.Contact;
 import com.badlogic.gdx.physics.box2d.EdgeShape;
 import com.badlogic.gdx.physics.box2d.Fixture;
 import com.badlogic.gdx.physics.box2d.PolygonShape;
+import com.badlogic.gdx.physics.box2d.RayCastCallback;
 import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.physics.box2d.WorldManifold;
 import com.badlogic.gdx.tests.utils.GdxTest;
@@ -44,11 +45,26 @@ import com.badlogic.gdx.utils.TimeUtils;
 public class Box2DCharacterControllerTest extends GdxTest implements ApplicationListener {
 
 	final static float MAX_VELOCITY = 14f;
+	/** Fixed physics tick; simulation and input run at this rate, independent of the render frame rate. */
+	final static float TICK = 1 / 60f;
+	/** Clamp for frame time spikes; prevents the fixed-timestep accumulator from spiraling after a stall. */
+	final static float MAX_FRAME_TIME = 0.25f;
+	/** Vertical distance from the body origin to the lowest point of the foot sensor. */
+	final static float FEET_OFFSET = 1.4f + 0.45f;
+	/** How far below the feet the ground probe looks when snapping the character to the ground. */
+	final static float GROUND_SNAP_DISTANCE = 0.1f;
+	/** How far above the feet the ground probe starts, so an already penetrated surface is still detected. */
+	final static float GROUND_PROBE_MARGIN = 0.05f;
+	/** Contact error below which no corrective transform is applied. */
+	final static float GROUND_SNAP_EPSILON = 0.001f;
+	/** Minimum upward normal for a hit surface to count as walkable ground. */
+	final static float GROUND_NORMAL_Y = 0.5f;
 	boolean jump = false;
 	World world;
 	Body player;
 	Fixture playerPhysicsFixture;
 	Fixture playerSensorFixture;
+	boolean grounded;
 	OrthographicCamera cam;
 	Box2DDebugRenderer renderer;
 	Array<Platform> platforms = new Array<Platform>();
@@ -58,7 +74,25 @@ public class Box2DCharacterControllerTest extends GdxTest implements Application
 	SpriteBatch batch;
 	BitmapFont font;
 	float accum = 0;
-	float TICK = 1 / 60f;
+
+	final Vector2 rayStart = new Vector2();
+	final Vector2 rayEnd = new Vector2();
+	final Vector2 groundPoint = new Vector2();
+	float groundFraction;
+	boolean groundHit;
+	final RayCastCallback groundRayCallback = new RayCastCallback() {
+		@Override
+		public float reportRayFixture (Fixture fixture, Vector2 point, Vector2 normal, float fraction) {
+			if (fixture == playerPhysicsFixture || fixture == playerSensorFixture) return -1;
+			if (normal.y < GROUND_NORMAL_Y) return -1;
+			groundHit = true;
+			if (fraction < groundFraction) {
+				groundFraction = fraction;
+				groundPoint.set(point);
+			}
+			return 1;
+		}
+	};
 
 	@Override
 	public void create () {
@@ -184,19 +218,32 @@ public class Box2DCharacterControllerTest extends GdxTest implements Application
 	@Override
 	public void render () {
 		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+		accum += Math.min(Gdx.graphics.getDeltaTime(), MAX_FRAME_TIME);
+		while (accum >= TICK) {
+			accum -= TICK;
+			stepPhysics(TICK);
+		}
+
+		Vector2 pos = player.getPosition();
 		cam.position.set(player.getPosition().x, player.getPosition().y, 0);
 		cam.update();
 		renderer.render(world, cam.combined);
 
+		cam.project(point.set(pos.x, pos.y, 0));
+		batch.begin();
+		font.draw(batch, "friction: " + playerPhysicsFixture.getFriction() + "\ngrounded: " + grounded, point.x + 20, point.y);
+		batch.end();
+	}
+
+	private void stepPhysics (float deltaTime) {
 		Vector2 vel = player.getLinearVelocity();
 		Vector2 pos = player.getPosition();
-		boolean grounded = isPlayerGrounded(Gdx.graphics.getDeltaTime());
+		grounded = isPlayerGrounded(deltaTime);
 		if (grounded) {
 			lastGroundTime = TimeUtils.nanoTime();
-		} else {
-			if (TimeUtils.nanoTime() - lastGroundTime < 100000000) {
-				grounded = true;
-			}
+		} else if (TimeUtils.nanoTime() - lastGroundTime < 100000000) {
+			grounded = true;
 		}
 
 		// cap max velocity on x
@@ -207,7 +254,7 @@ public class Box2DCharacterControllerTest extends GdxTest implements Application
 
 		// calculate stilltime & damp
 		if (!Gdx.input.isKeyPressed(Keys.A) && !Gdx.input.isKeyPressed(Keys.D)) {
-			stillTime += Gdx.graphics.getDeltaTime();
+			stillTime += deltaTime;
 			player.setLinearVelocity(vel.x * 0.9f, vel.y);
 		} else {
 			stillTime = 0;
@@ -256,32 +303,42 @@ public class Box2DCharacterControllerTest extends GdxTest implements Application
 			jump = false;
 			if (grounded) {
 				player.setLinearVelocity(vel.x, 0);
-				System.out.println("jump before: " + player.getLinearVelocity());
 				player.setTransform(pos.x, pos.y + 0.01f, 0);
 				player.applyLinearImpulse(0, 40, pos.x, pos.y, true);
-				System.out.println("jump, " + player.getLinearVelocity());
 			}
 		}
 
 		// update platforms
 		for (int i = 0; i < platforms.size; i++) {
 			Platform platform = platforms.get(i);
-			platform.update(Math.max(1 / 30.0f, Gdx.graphics.getDeltaTime()));
+			platform.update(deltaTime);
 		}
 
-		// le step...
-		world.step(Gdx.graphics.getDeltaTime(), 4, 4);
-// accum += Gdx.graphics.getDeltaTime();
-// while(accum > TICK) {
-// accum -= TICK;
-// world.step(TICK, 4, 4);
-// }
+		world.step(deltaTime, 4, 4);
+		snapToGround();
 		player.setAwake(true);
+	}
 
-		cam.project(point.set(pos.x, pos.y, 0));
-		batch.begin();
-		font.draw(batch, "friction: " + playerPhysicsFixture.getFriction() + "\ngrounded: " + grounded, point.x + 20, point.y);
-		batch.end();
+	/** Probes straight down from the feet and moves the body onto the nearest walkable surface. Runs once per fixed tick
+	 * without per-call allocations, keeping contact error below GROUND_SNAP_EPSILON at any speed. */
+	private void snapToGround () {
+		Vector2 vel = player.getLinearVelocity();
+		if (vel.y > 0) return;
+
+		Vector2 pos = player.getPosition();
+		float feetY = pos.y - FEET_OFFSET;
+		rayStart.set(pos.x, feetY + GROUND_PROBE_MARGIN);
+		rayEnd.set(pos.x, pos.y - FEET_OFFSET - GROUND_SNAP_DISTANCE);
+		groundFraction = 1f;
+		groundHit = false;
+		world.rayCast(groundRayCallback, rayStart, rayEnd);
+		if (!groundHit) return;
+
+		float error = groundPoint.y - feetY;
+		if (Math.abs(error) >= GROUND_SNAP_EPSILON) {
+			player.setTransform(pos.x, pos.y + error, 0);
+			if (vel.y < 0) player.setLinearVelocity(vel.x, 0);
+		}
 	}
 
 	private boolean isPlayerGrounded (float deltaTime) {
