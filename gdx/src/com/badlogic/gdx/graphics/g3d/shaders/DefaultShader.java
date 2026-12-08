@@ -181,11 +181,14 @@ public class DefaultShader extends BaseShader {
 			}
 		};
 		public final static Setter projViewWorldTrans = new LocalSetter() {
-			final Matrix4 temp = new Matrix4();
+			private final Matrix4 view = new Matrix4();
+			private final Matrix4 world = new Matrix4();
+			private final Matrix4 temp = new Matrix4();
 
 			@Override
 			public void set (BaseShader shader, int inputID, Renderable renderable, Attributes combinedAttributes) {
-				shader.set(inputID, temp.set(shader.camera.combined).mul(renderable.worldTransform));
+				calculateProjViewWorldTrans(temp, view, world, shader.camera, renderable.worldTransform);
+				shader.set(inputID, temp);
 			}
 		};
 		public final static Setter normalMatrix = new LocalSetter() {
@@ -388,6 +391,28 @@ public class DefaultShader extends BaseShader {
 				}
 			}
 		};
+
+		/** Calculates the projection-view-world matrix in camera-relative coordinates. Subtracting the camera position before
+		 * applying the view rotation avoids the catastrophic cancellation that causes precision loss and jitter far from the world
+		 * origin. */
+		static void calculateProjViewWorldTrans (Matrix4 out, Matrix4 viewScratch, Matrix4 worldScratch, Camera camera,
+			Matrix4 worldTransform) {
+			viewScratch.set(camera.view);
+			viewScratch.val[Matrix4.M03] = 0f;
+			viewScratch.val[Matrix4.M13] = 0f;
+			viewScratch.val[Matrix4.M23] = 0f;
+
+			worldScratch.set(worldTransform);
+			if (worldScratch.val[Matrix4.M30] == 0f && worldScratch.val[Matrix4.M31] == 0f && worldScratch.val[Matrix4.M32] == 0f
+				&& worldScratch.val[Matrix4.M33] == 1f) {
+				worldScratch.val[Matrix4.M03] -= camera.position.x;
+				worldScratch.val[Matrix4.M13] -= camera.position.y;
+				worldScratch.val[Matrix4.M23] -= camera.position.z;
+				viewScratch.mul(worldScratch);
+				out.set(camera.projection).mul(viewScratch);
+			} else
+				out.set(camera.combined).mul(worldTransform);
+		}
 	}
 
 	private static String defaultVertexShader = null;

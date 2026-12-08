@@ -104,6 +104,7 @@ attribute vec2 a_boneWeight7;
 #endif
 
 uniform mat4 u_worldTrans;
+uniform mat4 u_projViewWorldTrans;
 
 #if defined(numBones)
 #if numBones > 0
@@ -242,12 +243,13 @@ void main() {
 	#endif //skinningFlag
 
 	#ifdef skinningFlag
-		vec4 pos = u_worldTrans * skinning * vec4(a_position, 1.0);
+		vec4 modelPos = skinning * vec4(a_position, 1.0);
 	#else
-		vec4 pos = u_worldTrans * vec4(a_position, 1.0);
+		vec4 modelPos = vec4(a_position, 1.0);
 	#endif
-		
-	gl_Position = u_projViewTrans * pos;
+
+	vec4 pos = u_worldTrans * modelPos;
+	gl_Position = u_projViewWorldTrans * modelPos;
 		
 	#ifdef shadowMapFlag
 		vec4 spos = u_shadowMapProjViewTrans * pos;

@@ -54,7 +54,8 @@ public class PerspectiveCamera extends Camera {
 	public void update (boolean updateFrustum) {
 		float aspect = viewportWidth / viewportHeight;
 		projection.setToProjection(Math.abs(near), Math.abs(far), fieldOfView, aspect);
-		view.setToLookAt(position, tmp.set(position).add(direction), up);
+		view.setToLookAt(direction, up);
+		view.translate(-position.x, -position.y, -position.z);
 		combined.set(projection);
 		Matrix4.mul(combined.val, view.val);
 
