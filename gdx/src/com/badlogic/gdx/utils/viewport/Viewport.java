@@ -35,6 +35,7 @@ public abstract class Viewport {
 	private Camera camera;
 	private float worldWidth, worldHeight;
 	private int screenX, screenY, screenWidth, screenHeight;
+	private int screenOffsetX, screenOffsetY;
 
 	private final Vector3 tmp = new Vector3();
 
@@ -46,7 +47,7 @@ public abstract class Viewport {
 	/** Applies the viewport to the camera and sets the glViewport.
 	 * @param centerCamera If true, the camera position is set to the center of the world. */
 	public void apply (boolean centerCamera) {
-		HdpiUtils.glViewport(screenX, screenY, screenWidth, screenHeight);
+		HdpiUtils.glViewport(getScreenX(), getScreenY(), screenWidth, screenHeight);
 		camera.viewportWidth = worldWidth;
 		camera.viewportHeight = worldHeight;
 		if (centerCamera) camera.position.set(worldWidth / 2, worldHeight / 2, 0);
@@ -72,7 +73,7 @@ public abstract class Viewport {
 	 * @see Camera#unproject(Vector3) */
 	public Vector2 unproject (Vector2 touchCoords) {
 		tmp.set(touchCoords.x, touchCoords.y, 1);
-		camera.unproject(tmp, screenX, screenY, screenWidth, screenHeight);
+		camera.unproject(tmp, getScreenX(), getScreenY(), screenWidth, screenHeight);
 		touchCoords.set(tmp.x, tmp.y);
 		return touchCoords;
 	}
@@ -82,7 +83,7 @@ public abstract class Viewport {
 	 * @see Camera#project(Vector3) */
 	public Vector2 project (Vector2 worldCoords) {
 		tmp.set(worldCoords.x, worldCoords.y, 1);
-		camera.project(tmp, screenX, screenY, screenWidth, screenHeight);
+		camera.project(tmp, getScreenX(), getScreenY(), screenWidth, screenHeight);
 		worldCoords.set(tmp.x, tmp.y);
 		return worldCoords;
 	}
@@ -91,7 +92,7 @@ public abstract class Viewport {
 	 * @return The vector that was passed in, transformed to world coordinates.
 	 * @see Camera#unproject(Vector3) */
 	public Vector3 unproject (Vector3 screenCoords) {
-		camera.unproject(screenCoords, screenX, screenY, screenWidth, screenHeight);
+		camera.unproject(screenCoords, getScreenX(), getScreenY(), screenWidth, screenHeight);
 		return screenCoords;
 	}
 
@@ -99,18 +100,19 @@ public abstract class Viewport {
 	 * @return The vector that was passed in, transformed to screen coordinates.
 	 * @see Camera#project(Vector3) */
 	public Vector3 project (Vector3 worldCoords) {
-		camera.project(worldCoords, screenX, screenY, screenWidth, screenHeight);
+		camera.project(worldCoords, getScreenX(), getScreenY(), screenWidth, screenHeight);
 		return worldCoords;
 	}
 
 	/** @see Camera#getPickRay(float, float, float, float, float, float) */
 	public Ray getPickRay (float touchX, float touchY) {
-		return camera.getPickRay(touchX, touchY, this.screenX, this.screenY, screenWidth, screenHeight);
+		return camera.getPickRay(touchX, touchY, getScreenX(), getScreenY(), screenWidth, screenHeight);
 	}
 
 	/** @see ScissorStack#calculateScissors(Camera, float, float, float, float, Matrix4, Rectangle, Rectangle) */
 	public void calculateScissors (Matrix4 batchTransform, Rectangle area, Rectangle scissor) {
-		ScissorStack.calculateScissors(camera, screenX, screenY, screenWidth, screenHeight, batchTransform, area, scissor);
+		ScissorStack.calculateScissors(camera, getScreenX(), getScreenY(), screenWidth, screenHeight, batchTransform, area,
+			scissor);
 	}
 
 	/** Transforms a point to real screen coordinates (as opposed to OpenGL ES window coordinates), where the origin is in the top
@@ -118,7 +120,7 @@ public abstract class Viewport {
 	public Vector2 toScreenCoordinates (Vector2 worldCoords, Matrix4 transformMatrix) {
 		tmp.set(worldCoords.x, worldCoords.y, 0);
 		tmp.mul(transformMatrix);
-		camera.project(tmp, screenX, screenY, screenWidth, screenHeight);
+		camera.project(tmp, getScreenX(), getScreenY(), screenWidth, screenHeight);
 		tmp.y = Gdx.graphics.getHeight() - tmp.y;
 		worldCoords.x = tmp.x;
 		worldCoords.y = tmp.y;
@@ -157,7 +159,7 @@ public abstract class Viewport {
 	}
 
 	public int getScreenX () {
-		return screenX;
+		return screenX + screenOffsetX;
 	}
 
 	/** Sets the viewport's offset from the left edge of the screen. This is typically set by
@@ -167,7 +169,7 @@ public abstract class Viewport {
 	}
 
 	public int getScreenY () {
-		return screenY;
+		return screenY + screenOffsetY;
 	}
 
 	/** Sets the viewport's offset from the bottom edge of the screen. This is typically set by
@@ -214,33 +216,50 @@ public abstract class Viewport {
 		this.screenHeight = screenHeight;
 	}
 
+	/** Sets an offset added to this viewport's screen position. This is used by viewport layout containers to place a viewport in
+	 * a screen region while still allowing the viewport to calculate its own position and size relative to that region. Unlike
+	 * {@link #setScreenPosition(int, int)}, this offset affects projection, unprojection, picking and scissoring as well as
+	 * {@link #apply(boolean)}. */
+	public void setScreenOffset (int screenOffsetX, int screenOffsetY) {
+		this.screenOffsetX = screenOffsetX;
+		this.screenOffsetY = screenOffsetY;
+	}
+
+	public int getScreenOffsetX () {
+		return screenOffsetX;
+	}
+
+	public int getScreenOffsetY () {
+		return screenOffsetY;
+	}
+
 	/** Returns the left gutter (black bar) width in screen coordinates. */
 	public int getLeftGutterWidth () {
-		return screenX;
+		return getScreenX();
 	}
 
 	/** Returns the right gutter (black bar) x in screen coordinates. */
 	public int getRightGutterX () {
-		return screenX + screenWidth;
+		return getScreenX() + screenWidth;
 	}
 
 	/** Returns the right gutter (black bar) width in screen coordinates. */
 	public int getRightGutterWidth () {
-		return Gdx.graphics.getWidth() - (screenX + screenWidth);
+		return Gdx.graphics.getWidth() - (getScreenX() + screenWidth);
 	}
 
 	/** Returns the bottom gutter (black bar) height in screen coordinates. */
 	public int getBottomGutterHeight () {
-		return screenY;
+		return getScreenY();
 	}
 
 	/** Returns the top gutter (black bar) y in screen coordinates. */
 	public int getTopGutterY () {
-		return screenY + screenHeight;
+		return getScreenY() + screenHeight;
 	}
 
 	/** Returns the top gutter (black bar) height in screen coordinates. */
 	public int getTopGutterHeight () {
-		return Gdx.graphics.getHeight() - (screenY + screenHeight);
+		return Gdx.graphics.getHeight() - (getScreenY() + screenHeight);
 	}
 }
