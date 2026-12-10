@@ -538,6 +538,9 @@
 
 	<!-- utils/viewport -->
 		<include name="utils/viewport/**/*.java"/>
+
+	<!-- session -->
+		<include name="session/**/*.java"/>
 	</source>
 
 	<define-configuration-property name="gdx.files.classpath" is-multi-valued="true" />
