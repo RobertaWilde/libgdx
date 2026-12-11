@@ -3,6 +3,7 @@
 	<source path="gdx">
 	    
 	<!--  -->
+		<include name="combat/**/*.java"/>
 		<include name="AbstractGraphics.java"/>
 		<include name="AbstractInput.java"/>
 		<include name="Application.java"/>
